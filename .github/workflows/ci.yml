@@ -7,29 +7,33 @@ on:
     branches: [ main ]
 
 jobs:
+  # 只做：代码编译检查（CPU版本，无需CUDA）
   build-and-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install CUDA Toolkit
-        uses: Jimver/cuda-toolkit@v0.2.11
-        with:
-          cuda: '12.1.0'
+      # 安装基础依赖：cmake、gtest、编译器（完全不装CUDA）
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y libgtest-dev cmake build-essential
+
+      # 编译项目（CMake会自动检测无GPU，仅做语法编译）
       - name: Build
         run: |
           mkdir build && cd build
           cmake .. -DCMAKE_BUILD_TYPE=Release
           make -j$(nproc)
+
+      # 运行C++测试
       - name: Run C++ Tests
         run: cd build && ctest --output-on-failure
 
+  # Python测试
   python-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: '3.10'
       - name: Install pytest
